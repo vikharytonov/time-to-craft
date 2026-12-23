@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: TimeToCraft
+## Notes: Shows craft time previews and live batch countdowns in the profession window.
+## Author: GoblinBank
+## Version: @project-version@
+## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
+## X-Category: Professions
+## X-License: MIT
+# Uncomment and set your numeric CurseForge Project ID after creating the project:
+# ## X-Curse-Project-ID: 000000
+## SavedVariables: TimeToCraftDB
+
+TimeToCraft.lua

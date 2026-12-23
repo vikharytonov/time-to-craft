@@ -1,0 +1,12 @@
+package-as: TimeToCraft
+
+enable-nolib-creation: no
+
+ignore:
+  - .github
+  - .gitignore
+  - .luacheckrc
+  - .pkgmeta
+  - Dockerfile
+  - README.md
+  - scripts
