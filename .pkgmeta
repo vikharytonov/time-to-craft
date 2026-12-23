@@ -9,4 +9,5 @@ ignore:
   - .pkgmeta
   - Dockerfile
   - README.md
+  - docs
   - scripts

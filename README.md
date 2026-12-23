@@ -1,4 +1,4 @@
-# TimeToCraft
+# TimeToCraft: Forever
 
 Standalone, zero-dependency crafting timer addon for **World of Warcraft: Forever** (`## Interface: 16001`) that previews total batch craft time and shows live batch countdown bars.
 
@@ -55,7 +55,7 @@ docker build -t time-to-craft-test .
 
 Releases run via [.github/workflows/release.yml](.github/workflows/release.yml) using `BigWigsMods/packager@v2` and [.pkgmeta](.pkgmeta).
 
-1. Create the **TimeToCraft** project on CurseForge (MIT license, WoW: Forever / `16001`) and copy its numeric **Project ID**.
+1. Create the **TimeToCraft: Forever** project on CurseForge (MIT license, WoW: Forever / `16001`) and copy its numeric **Project ID**.
 2. Uncomment `## X-Curse-Project-ID:` in [TimeToCraft.toc](TimeToCraft.toc) and set the Project ID.
 3. Add a CurseForge API token as a GitHub repository secret named `CF_API_KEY` (`Settings -> Secrets and variables -> Actions`).
 4. Tag and push a release:
