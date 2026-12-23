@@ -6,8 +6,7 @@
 ## IconTexture: Interface\AddOns\TimeToCraft\Media\TimeToCraftIcon
 ## X-Category: Professions
 ## X-License: MIT
-# Uncomment and set your numeric CurseForge Project ID after creating the project:
-# ## X-Curse-Project-ID: 000000
+## X-Curse-Project-ID: 1896874
 ## SavedVariables: TimeToCraftDB
 
 TimeToCraft.lua
