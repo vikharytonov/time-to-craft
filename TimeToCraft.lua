@@ -15,7 +15,12 @@ local tradeSkillHooked = false
 local craftHooked = false
 local craftApiHooked = false
 local castBarHooked = false
+local castBarSuppressed = false
 local settingCastBarAlpha = false
+
+local function IsSecretValue(value)
+  return type(issecretvalue) == "function" and issecretvalue(value) == true
+end
 
 local function FormatDuration(seconds)
   if type(seconds) ~= "number" or seconds <= 0 then
@@ -39,20 +44,20 @@ local function FormatDuration(seconds)
 end
 
 local function LookupSpellCastTimeSeconds(spellIdentifier)
-  if not spellIdentifier or spellIdentifier == "" then
+  if IsSecretValue(spellIdentifier) or not spellIdentifier or spellIdentifier == "" then
     return nil
   end
 
   if C_Spell and C_Spell.GetSpellInfo then
     local info = C_Spell.GetSpellInfo(spellIdentifier)
-    if info and info.castTime and info.castTime > 0 then
+    if info and not IsSecretValue(info.castTime) and info.castTime and info.castTime > 0 then
       return info.castTime / 1000
     end
   end
 
   if GetSpellInfo then
     local _, _, _, castTime = GetSpellInfo(spellIdentifier)
-    if castTime and castTime > 0 then
+    if not IsSecretValue(castTime) and castTime and castTime > 0 then
       return castTime / 1000
     end
   end
@@ -242,9 +247,15 @@ local function ShouldSuppressBlizzardCastBar()
 end
 
 local function SyncBlizzardCastBarVisibility()
-  local targetAlpha = ShouldSuppressBlizzardCastBar() and 0 or 1
+  local suppress = ShouldSuppressBlizzardCastBar()
+  if not suppress and not castBarSuppressed then
+    return
+  end
+  local targetAlpha = suppress and 0 or 1
+  castBarSuppressed = suppress
   for _, castBar in ipairs(GetBlizzardCastBars()) do
-    if castBar:GetAlpha() ~= targetAlpha then
+    local currentAlpha = castBar:GetAlpha()
+    if IsSecretValue(currentAlpha) or currentAlpha ~= targetAlpha then
       settingCastBarAlpha = true
       castBar:SetAlpha(targetAlpha)
       settingCastBarAlpha = false
@@ -265,10 +276,10 @@ local function HookBlizzardCastBar()
   for _, castBar in ipairs(bars) do
     castBar:HookScript("OnShow", SyncBlizzardCastBarVisibility)
     hooksecurefunc(castBar, "SetAlpha", function(self, alpha)
-      if settingCastBarAlpha then
+      if settingCastBarAlpha or not ShouldSuppressBlizzardCastBar() then
         return
       end
-      if ShouldSuppressBlizzardCastBar() and alpha ~= 0 then
+      if IsSecretValue(alpha) or alpha ~= 0 then
         settingCastBarAlpha = true
         self:SetAlpha(0)
         settingCastBarAlpha = false
@@ -1196,18 +1207,25 @@ local function DoesCastMatchActiveCraft(spellName, spellID)
   if not activeCraft then
     return false
   end
-  if activeCraft.recipeID and spellID and activeCraft.recipeID == spellID then
+  if not IsSecretValue(spellID) and activeCraft.recipeID and spellID and activeCraft.recipeID == spellID then
     return true
   end
-  if activeCraft.recipeName and spellName and activeCraft.recipeName == spellName then
+  if not IsSecretValue(spellName) and activeCraft.recipeName and spellName and activeCraft.recipeName == spellName then
     return true
   end
   return false
 end
 
 local function HandleSpellcastStart()
+  if not activeCraft then
+    return
+  end
+
   local spellName, _, _, startTimeMS, endTimeMS, _, _, _, spellID = GetPlayerCastingInfo()
-  if not spellName or not startTimeMS or not endTimeMS then
+  if IsSecretValue(spellName) or IsSecretValue(startTimeMS) or IsSecretValue(endTimeMS) or IsSecretValue(spellID) then
+    return
+  end
+  if not spellName or type(startTimeMS) ~= "number" or type(endTimeMS) ~= "number" then
     return
   end
 
@@ -1255,17 +1273,30 @@ local function SafeRegisterEvent(frame, eventName)
   pcall(frame.RegisterEvent, frame, eventName)
 end
 
+local function SafeRegisterUnitEvent(frame, eventName, unit)
+  if type(frame.RegisterUnitEvent) == "function" then
+    local ok = pcall(frame.RegisterUnitEvent, frame, eventName, unit)
+    if ok then
+      return
+    end
+  end
+  SafeRegisterEvent(frame, eventName)
+end
+
 SafeRegisterEvent(eventFrame, "ADDON_LOADED")
 SafeRegisterEvent(eventFrame, "TRADE_SKILL_SHOW")
 SafeRegisterEvent(eventFrame, "CRAFT_SHOW")
-SafeRegisterEvent(eventFrame, "UNIT_SPELLCAST_START")
-SafeRegisterEvent(eventFrame, "UNIT_SPELLCAST_SUCCEEDED")
-SafeRegisterEvent(eventFrame, "UNIT_SPELLCAST_STOP")
-SafeRegisterEvent(eventFrame, "UNIT_SPELLCAST_INTERRUPTED")
-SafeRegisterEvent(eventFrame, "UNIT_SPELLCAST_FAILED")
+SafeRegisterUnitEvent(eventFrame, "UNIT_SPELLCAST_START", "player")
+SafeRegisterUnitEvent(eventFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")
+SafeRegisterUnitEvent(eventFrame, "UNIT_SPELLCAST_STOP", "player")
+SafeRegisterUnitEvent(eventFrame, "UNIT_SPELLCAST_INTERRUPTED", "player")
+SafeRegisterUnitEvent(eventFrame, "UNIT_SPELLCAST_FAILED", "player")
 
 eventFrame:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" then
+    if IsSecretValue(arg1) then
+      return
+    end
     if arg1 == ADDON_NAME then
       if type(TimeToCraftDB) ~= "table" then
         TimeToCraftDB = {}
@@ -1291,7 +1322,7 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
   elseif event == "CRAFT_SHOW" then
     HookCraftUI()
     UpdateCraftDisplay()
-  elseif arg1 == "player" then
+  elseif not IsSecretValue(arg1) and arg1 == "player" then
     if event == "UNIT_SPELLCAST_START" then
       HandleSpellcastStart()
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then

@@ -19,6 +19,7 @@ read_globals = {
   "UIParent",
   "BackdropTemplateMixin",
   "hooksecurefunc",
+  "issecretvalue",
   "GetTime",
   "C_Timer",
 
